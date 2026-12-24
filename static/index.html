@@ -38,6 +38,10 @@
     .muted { color: var(--muted); font-size: 0.88rem; }
     table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
     th, td { text-align: left; padding: 0.45rem; border-bottom: 1px solid var(--border); }
+    .imp-row { margin-bottom: 0.5rem; font-size: 0.82rem; }
+    .imp-label { display: flex; justify-content: space-between; margin-bottom: 0.2rem; }
+    .imp-track { height: 7px; border-radius: 999px; background: var(--border); overflow: hidden; }
+    .imp-fill { height: 100%; border-radius: 999px; background: var(--accent); }
   </style>
 </head>
 <body>
@@ -70,6 +74,8 @@
         <thead><tr><th scope="col">Model</th><th scope="col">F1</th><th scope="col">ROC-AUC</th></tr></thead>
         <tbody></tbody>
       </table>
+      <h3 style="margin:1rem 0 0.5rem">Feature Importance</h3>
+      <div id="importance-list"></div>
     </aside>
   </main>
   <script>
@@ -88,6 +94,15 @@
         const tr = document.createElement('tr');
         tr.innerHTML = `<td>${name}${name === data.best_model ? ' ★' : ''}</td><td>${m.f1}</td><td>${m.roc_auc}</td>`;
         tbody.appendChild(tr);
+      }
+      const impEl = document.getElementById('importance-list');
+      impEl.innerHTML = '';
+      for (const [feat, weight] of Object.entries(data.feature_importance || {})) {
+        const pct = Math.round(weight * 1000) / 10;
+        const row = document.createElement('div');
+        row.className = 'imp-row';
+        row.innerHTML = `<div class="imp-label"><span>${feat}</span><span>${pct}%</span></div><div class="imp-track"><div class="imp-fill" style="width:${Math.min(100, pct * 3)}%"></div></div>`;
+        impEl.appendChild(row);
       }
     }
     async function runPrediction() {

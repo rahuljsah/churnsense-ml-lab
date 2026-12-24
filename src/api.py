@@ -73,6 +73,16 @@ def predict_churn(payload: CustomerFeatures) -> dict[str, Any]:
     }
 
 
+@app.post("/api/predict/batch")
+def predict_churn_batch(payload: list[CustomerFeatures]) -> dict[str, Any]:
+    if not payload:
+        return {"predictions": [], "count": 0}
+    return {
+        "predictions": [predict_churn(item) for item in payload],
+        "count": len(payload),
+    }
+
+
 @app.get("/")
 def serve_dashboard() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
