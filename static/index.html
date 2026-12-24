@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ChurnSense ML Lab — Risk Simulator</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #141923;
+      --muted: #5a6478;
+      --border: #dce2ec;
+      --accent: #0d9488;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d131a;
+        --card: #16202a;
+        --text: #eaf0f6;
+        --muted: #98a6b8;
+        --border: #283546;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+    header, main { max-width: 980px; margin: 0 auto; padding: 1.25rem; }
+    .grid { display: grid; gap: 1rem; grid-template-columns: 1.2fr 1fr; }
+    @media (max-width: 780px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.2rem; }
+    .field { margin-bottom: 0.85rem; }
+    label { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    button { background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 0.65rem 1.1rem; font-weight: 600; cursor: pointer; }
+    .score { font-size: 2.3rem; font-weight: 800; margin: 0.4rem 0; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 0.45rem; border-bottom: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 style="margin:0">ChurnSense ML Lab</h1>
+    <p class="muted" style="margin:0.2rem 0 0">Interactive churn scoring &amp; scikit-learn model comparison</p>
+  </header>
+  <main class="grid">
+    <section class="card">
+      <h2 style="margin-top:0">What-If Customer Simulator</h2>
+      <form id="sim-form">
+        <div class="field"><label for="tenure">Tenure (months) <span id="tenure-v">10</span></label><input id="tenure" type="range" min="1" max="60" value="10"></div>
+        <div class="field"><label for="spend">Monthly Spend ($) <span id="spend-v">120</span></label><input id="spend" type="range" min="19" max="299" value="120"></div>
+        <div class="field"><label for="tickets">Support Tickets (30d) <span id="tickets-v">2</span></label><input id="tickets" type="range" min="0" max="10" value="2"></div>
+        <div class="field"><label for="active">Weekly Active Days <span id="active-v">3</span></label><input id="active" type="range" min="0" max="7" step="0.5" value="3"></div>
+        <div class="field"><label for="payments">Payment Failures (90d) <span id="payments-v">1</span></label><input id="payments" type="range" min="0" max="5" value="1"></div>
+        <div class="field"><label for="adoption">Feature Adoption (%) <span id="adoption-v">45</span></label><input id="adoption" type="range" min="5" max="100" value="45"></div>
+        <button type="submit">Predict Churn Risk</button>
+      </form>
+    </section>
+    <aside class="card" aria-live="polite">
+      <h2 style="margin-top:0">Prediction Output</h2>
+      <div id="score" class="score">—</div>
+      <div id="tier" class="muted">Adjust sliders and run prediction.</div>
+      <ul id="factors"></ul>
+      <hr style="border:0;border-top:1px solid var(--border);margin:1rem 0">
+      <h3 style="margin-top:0">Model Benchmark (ROC-AUC)</h3>
+      <table id="metrics-table">
+        <caption>Validation metrics</caption>
+        <thead><tr><th scope="col">Model</th><th scope="col">F1</th><th scope="col">ROC-AUC</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </aside>
+  </main>
+  <script>
+    const ids = ['tenure', 'spend', 'tickets', 'active', 'payments', 'adoption'];
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      const out = document.getElementById(`${id}-v`);
+      el.addEventListener('input', () => { out.textContent = el.value; });
+    }
+    async function loadMetrics() {
+      const res = await fetch('/api/metrics');
+      const data = await res.json();
+      const tbody = document.querySelector('#metrics-table tbody');
+      tbody.innerHTML = '';
+      for (const [name, m] of Object.entries(data.models)) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${name}${name === data.best_model ? ' ★' : ''}</td><td>${m.f1}</td><td>${m.roc_auc}</td>`;
+        tbody.appendChild(tr);
+      }
+    }
+    async function runPrediction() {
+      const payload = {
+        tenure_months: Number(document.getElementById('tenure').value),
+        monthly_spend: Number(document.getElementById('spend').value),
+        support_tickets_30d: Number(document.getElementById('tickets').value),
+        weekly_active_days: Number(document.getElementById('active').value),
+        payment_failures_90d: Number(document.getElementById('payments').value),
+        feature_adoption_pct: Number(document.getElementById('adoption').value),
+      };
+      const res = await fetch('/api/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      document.getElementById('score').textContent = `${(data.churn_probability * 100).toFixed(1)}%`;
+      document.getElementById('tier').textContent = `Risk tier: ${data.risk_tier.toUpperCase()} (${data.model})`;
+      const ul = document.getElementById('factors');
+      ul.innerHTML = '';
+      for (const f of data.risk_factors) {
+        const li = document.createElement('li');
+        li.textContent = f;
+        ul.appendChild(li);
+      }
+    }
+    document.getElementById('sim-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runPrediction();
+    });
+    loadMetrics().then(runPrediction);
+  </script>
+</body>
+</html>

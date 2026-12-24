@@ -1,0 +1,44 @@
+{
+  "best_model": "logistic_regression",
+  "dataset_samples": 600,
+  "churn_rate": 0.275,
+  "models": {
+    "logistic_regression": {
+      "accuracy": 0.9467,
+      "precision": 0.9024,
+      "recall": 0.9024,
+      "f1": 0.9024,
+      "roc_auc": 0.9834
+    },
+    "random_forest": {
+      "accuracy": 0.9133,
+      "precision": 0.9118,
+      "recall": 0.7561,
+      "f1": 0.8267,
+      "roc_auc": 0.9778
+    },
+    "gradient_boosting": {
+      "accuracy": 0.9133,
+      "precision": 0.9375,
+      "recall": 0.7317,
+      "f1": 0.8219,
+      "roc_auc": 0.9651
+    }
+  },
+  "feature_importance": {
+    "tenure_months": 0.229,
+    "support_tickets_30d": 0.1834,
+    "weekly_active_days": 0.176,
+    "payment_failures_90d": 0.1743,
+    "feature_adoption_pct": 0.1558,
+    "monthly_spend": 0.0814
+  },
+  "feature_baselines": {
+    "tenure_months": 31.09,
+    "monthly_spend": 154.49,
+    "support_tickets_30d": 1.69,
+    "weekly_active_days": 4.12,
+    "payment_failures_90d": 0.52,
+    "feature_adoption_pct": 58.32
+  }
+}
